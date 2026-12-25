@@ -320,9 +320,9 @@ function build(suit,lv,rl){
       }else if(name==='dive'||name==='boss'){
         /* 머리가 아래, 오리발이 위. 얼굴은 화면을 봄 */
         const sw=o.sway==null?S(t*.8)*.08:o.sway,lean=clamp(st*1.0+(o.side||.55)+sw,-1.35,1.35);wx=.10*S(t*(o.speed||1)*3.6);wz=clamp(-(o.whip||0),-.75,.75);
-        basis(lean*.78,-.78,.34,0,1,1.15,rootQ);pv=1.22;aS=1.16;tor.position.y=.04*S(t*3);
+        const dv=o.dive||0,dn=Math.max(0,dv),ri=Math.max(0,-dv);basis(lean*lerp(.78,.55,dn),lerp(lerp(-.78,-1.05,dn),-.12,ri),lerp(lerp(.34,.16,dn),.80,ri),0,1,1.15,rootQ);pv=1.22;aS=1.16;tor.position.y=.04*S(t*3);
         const c=(t*(o.speed||1)*.62)%1,re=smooth(0,.38,c)*(1-smooth(.62,1,c));/* 0 앞으로 쭉, 1 뒤로 저음 */
-        const az=lerp(2.02,1.05,re),ax=lerp(.10,-.12,re);
+        const az=lerp(lerp(lerp(2.02,1.05,re),.50+.10*S(t*9),dn),lerp(1.75,.70,re),ri),ax=lerp(lerp(.10,-.12,re),.18,dn);
         set(J.L.sh,ax,0,az,k);set(J.R.sh,ax,0,az,k);set(J.L.lo,lerp(-.10,-.75,Math.sin(re*Math.PI)),0,0,k);set(J.R.lo,lerp(-.10,-.75,Math.sin(re*Math.PI)),0,0,k);
         set(J.L.ha,-.1,0,.1,k);set(J.R.ha,-.1,0,.1,k);
         const f=t*(o.speed||1)*7.2;for(const [q,s] of[[J.l,1],[J.r,-1]]){const a=s*S(f);set(q.hp,.05+.34*a,0,.12,k);set(q.kn,.28+.26*s*S(f-.9),0,0,k);set(q.an,.62+.42*s*S(f-1.7),0,0,k);}

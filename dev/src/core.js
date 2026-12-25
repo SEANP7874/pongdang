@@ -1,12 +1,15 @@
 /* ================================================================
    core.js : 게임 규칙 (화면과 분리되어 있어 봇 시뮬레이션으로 난이도 검증 가능)
-   좌표: x 는 월드 단위(-4.15~4.15), d 는 스크롤 거리(m). 라빈은 항상 d = G.s
+   좌표: x 는 월드 단위(-4.15~4.15), d 는 스크롤 거리(m).
+   라빈은 화면 기준선(G.s)에서 위아래로 oy(월드 단위, 아래가 +)만큼 움직일 수 있어 실제 위치는 G.d = G.s + oy/K.
+   높이는 하강 속도를 바꿈: 아래로 갈수록 빨라져 산소를 아끼고, 위로 갈수록 느려져 피하기 쉬움
    ================================================================ */
 (function(R){
 "use strict";
 const PD=R.PD,{K,HALF,PR,clamp}=PD,TAU=Math.PI*2,lerp=(a,b,t)=>a+(b-a)*t;
 const ITEMS={coin:1,gem:1,fgem:1,bub:1,icec:1,star:1,heart:1,fairy:1,chest:1,goal:1};
 const RAD={coin:.36,gem:.44,fgem:.46,bub:.60,icec:.52,star:.62,heart:.55,fairy:.58,chest:.78,jelly:.66,puffer:.62,crab:.62,shark:.62,mine:.66,statue:.62,angler:.80,lava:.60,iceS:.64,fish:.42,ink:.52};
+const UP=1.25,DOWN=6.6,DOWN_BOSS=1.6;            /* 위아래로 움직일 수 있는 폭 */
 const HARD={statue:1,wall:1,slam:1};              /* 튕길 수 없는 것 */
 let UID=1;
 function mulberry(a){return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -14,7 +17,7 @@ function mulberry(a){return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a)
 function newRun(o){
   const S=o.save||PD.SAVE,rl=PD.lvOf(S.xp),st=PD.STAGES[o.stage||0],fx=PD.fx(S.suit,S.suits[S.suit]||1,S.up,rl);
   const hp=fx.hpFix||PD.maxHp(rl),assist=o.endless?0:Math.min(2,Math.floor((S.fails&&S.fails[o.stage]||0)/2));
-  const G={endless:!!o.endless,stage:o.stage||0,s:0,s0:0,depth:o.endless?0:st.d0,startD:o.endless?0:st.d0,spd:0,t:0,px:0,vx:0,tx:0,hp,maxHp:hp,o2:100,heat:0,inv:0,shield:fx.shieldCd>0||assist>0,shT:0,
+  const G={endless:!!o.endless,stage:o.stage||0,s:0,s0:0,depth:o.endless?0:st.d0,startD:o.endless?0:st.d0,spd:0,t:0,px:0,vx:0,tx:0,oy:0,vy:0,ty:0,d:0,hp,maxHp:hp,o2:100,heat:0,inv:0,shield:fx.shieldCd>0||assist>0,shT:0,
     parry:0,pcd:0,combo:0,comboT:0,maxCombo:0,fever:0,feverOn:0,star:0,fairy:0,boost:0,x2:0,coins:0,gems:0,hits:0,parries:0,near:0,coinSeen:0,coinGot:0,nightT:0,night:false,cyc:0,
     ents:[],ev:[],next:16,nextBub:o.endless?70:st.bub*.75,nextIce:0,nextHeart:0,nextStar:o.endless?420:(o.stage>=2?(st.d1-st.d0)*(.35+.25*Math.random()):1e9),nextFairy:o.endless?260:(o.stage>=1?(st.d1-st.d0)*(.18+.5*Math.random()):1e9),
     lastPat:'',state:'play',stT:0,fx,rl,suit:S.suit,assist,buffs:{},nextBuff:1000,nextMini:1500,push:0,o2low:0,revived:!fx.revive,boss:null,rnd:o.seed!=null?mulberry(o.seed):Math.random,biome:-1,goalAt:0};
@@ -149,7 +152,7 @@ function boss(G,dt){
     if(b.T>end){/* 연속 내려치기: 페이즈 수만큼, 갈수록 빠르게 라빈을 노림 */
       if(!b.mini&&b.rep>1){b.rep--;b.T=0;b.tel=Math.max(.50*[1,1.2,1.4][G.assist],b.tel*.86);const L4=[-3.15,-1.05,1.05,3.15],n=b.lanes.length;let me=0;for(let i=1;i<4;i++)if(Math.abs(L4[i]-G.px)<Math.abs(L4[me]-G.px))me=i;const o=[0,1,2,3].filter(i=>i!==me);while(o.length>n-1)o.splice(Math.floor(G.rnd()*o.length),1);b.lanes=[me,...o].map(i=>L4[i]);say(G,'tele',{k:'slam'});}
       else fin1(G,b);}
-  }else if(b.act==='wall'){const v=st.spd+3;b.wy-=v*dt;/* 위로 올라오는 촉수 벽 */const y=b.wy*K;if(Math.abs(y)<.62+PR*.5&&Math.abs(G.px-b.gap)>b.gw-PR*.55)hurt(G,1,'wall');if(b.wy<-16)fin1(G,b);
+  }else if(b.act==='wall'){const v=st.spd+3;b.wy-=v*dt;/* 위로 올라오는 촉수 벽 */const y=b.wy*K-G.oy;if(Math.abs(y)<.62+PR*.5&&Math.abs(G.px-b.gap)>b.gw-PR*.55)hurt(G,1,'wall');if(b.wy<-16)fin1(G,b);
   }else if(b.act==='ink'){b.shT-=dt;if(b.shT<=0&&b.shots>0){b.shots--;b.shT=b.phase===3?.42:b.phase===2?.55:.7;const a=clamp(G.px+rr(G,-.9,.9),-3.6,3.6);add(G,'ink',{d:G.s+30,x:b.x||0,ax:a,vd:-(b.phase===1?9.5:b.phase===2?11:12.5)*[1,.86,.75][G.assist]});say(G,'inkshot');}
     if(b.shots<=0&&!G.ents.some(e=>e.type==='ink'&&!e.hit&&!e.ref))fin1(G,b);
   }else if(b.act==='suck'){/* 소용돌이: 가운데로 빨려 들어감. 가장자리로 버티기 */const k=clamp(b.T/.6,0,1)*clamp((4.2-b.T)/.6,0,1);G.pull=-Math.sign(G.px||.01)*3.0*k;if(b.T>1&&b.T<3.6&&Math.abs(G.px)<.75)hurt(G,1,'suck');if(b.T>4.2){G.pull=0;fin1(G,b);}}
@@ -159,8 +162,8 @@ function fin1(G,b){if(G.hits===b.hitP&&b.act!=='ink')bossHit(G,b.act.startsWith(
 /* ---------- 한 프레임 ---------- */
 function step(G,dt,inp){
   G.t+=dt;const st=stageOf(G),fx=G.fx;
-  if(G.state==='dead'){G.stT+=dt;G.spd=lerp(G.spd,1.5,dt*3);G.s+=G.spd*dt;move(G,dt,0);return;}
-  if(G.state==='goal'){G.stT+=dt;G.spd=lerp(G.spd,2,dt*2);G.s+=G.spd*dt;return;}
+  if(G.state==='dead'){G.stT+=dt;G.spd=lerp(G.spd,1.5,dt*3);G.s+=G.spd*dt;G.ty=0;move(G,dt,0);return;}
+  if(G.state==='goal'){G.stT+=dt;G.spd=lerp(G.spd,2,dt*2);G.s+=G.spd*dt;G.oy*=Math.exp(-dt*1.6);G.vy=0;G.d=G.s+G.oy/K;return;}
   if(G.state==='buff')return;
   const pr=G.endless?0:clamp((G.depth-st.d0)/(st.d1-st.d0),0,1);
   /* 낮과 밤 */
@@ -170,7 +173,7 @@ function step(G,dt,inp){
   G.boost=Math.max(0,G.boost-dt);G.x2=Math.max(0,G.x2-dt);G.star=Math.max(0,G.star-dt);G.fairy=Math.max(0,G.fairy-dt);
   if(G.feverOn>0){G.feverOn-=dt;if(G.feverOn<=0)say(G,'feverend');}
   const inBoss=G.boss&&G.boss.on&&G.boss.act!=='down';
-  const v=st.spd*fx.spd*(1+.20*pr+(G.endless?Math.min(.55,G.depth/7000):0))*(G.boost>0?1.45:1)*(G.star>0?1.35:1)*(G.feverOn>0?1.25:1)*[1,.95,.9][G.assist]*(G.boss&&G.boss.on&&G.boss.act==='down'?1.5:1);
+  const v=st.spd*fx.spd*(1+.20*pr+(G.endless?Math.min(.55,G.depth/7000):0))*(G.boost>0?1.45:1)*(G.star>0?1.35:1)*(G.feverOn>0?1.25:1)*[1,.95,.9][G.assist]*(G.boss&&G.boss.on&&G.boss.act==='down'?1.5:1)*(inBoss?1:G.oy>0?1+.30*G.oy/DOWN:1+.24*G.oy/UP);
   G.spd=lerp(G.spd,v,1-Math.exp(-dt*3));G.s+=G.spd*dt;
   if(G.boss&&!G.boss.mini&&G.boss.on){const b=G.boss,a=st.d0+62,z=st.d1-60;b.dr=lerp(b.dr==null?0:b.dr,1-b.hp/b.max,1-Math.exp(-dt*1.2));if(b.act!=='down')G.depth=a+(z-a)*b.dr;else G.depth+=G.spd*dt*1.6;}
   else if(!(G.boss&&G.boss.mini&&G.boss.on))G.depth+=G.spd*dt;
@@ -178,7 +181,7 @@ function step(G,dt,inp){
   if(inp.parry&&G.pcd<=0&&G.parry<=0){G.parry=.34;G.pcd=fx.parryCd*Math.pow(.75,G.buffs.parry||0);say(G,'swing');}
   G.parry=Math.max(0,G.parry-dt);G.pcd=Math.max(0,G.pcd-dt);G.inv=Math.max(0,G.inv-dt);
   let push=G.pull||0;if(st.current&&!inBoss){const c=Math.sin(G.s*.045);G.cur=c>.25?1:c<-.25?-1:0;push+=G.cur*2.1;}else G.cur=0;
-  if(inp.tx!=null)G.tx=inp.tx;move(G,dt,push);
+  if(inp.tx!=null)G.tx=inp.tx;if(inp.ty!=null)G.ty=inp.ty;move(G,dt,push);
   /* 산소, 열기 */
   G.o2-=st.o2*fx.oxy*Math.pow(.8,G.buffs.oxy||0)*(G.endless?1+Math.min(.5,G.depth/10000):1)*(G.feverOn>0||(G.boss&&(G.boss.act==='intro'||G.boss.act==='down'))?0:1)*dt;
   if(G.o2<26&&!G.o2low){G.o2low=1;say(G,'o2low');}if(G.o2>34)G.o2low=0;
@@ -203,19 +206,19 @@ function step(G,dt,inp){
       case'crab':{/* 달리다 멈칫: 멈출 때가 지나갈 기회 */const c=(e.t+e.seed)%2.1;e.go=c<1.35?1:0;e.x+=e.vx*dt*(e.go?1.12:.08);}if(e.x>3.7){e.x=3.7;e.vx=-Math.abs(e.vx);}if(e.x<-3.7){e.x=-3.7;e.vx=Math.abs(e.vx);}break;
       case'fish':e.x+=e.vx*dt;break;
       case'statue':if(e.gate){const c=clamp(e.o.cx+Math.sin(e.t*.75*e.q+e.o.ph)*e.o.w,-1.7,1.7);e.vx=0;e.x=c+e.gate*(e.o.gap+e.hw);}else{e.x+=e.vx*dt;if(Math.abs(e.x)>2.65){e.x=2.65*Math.sign(e.x);e.vx*=-1;}}break;
-      case'angler':{const dy=e.d-G.s;if(dy>2&&dy<34){e.vx=lerp(e.vx,clamp(G.px-e.x,-1,1)*e.v,dt*3);e.x+=e.vx*dt;}break;}
+      case'angler':{const dy=e.d-G.d;if(dy>2&&dy<34){e.vx=lerp(e.vx,clamp(G.px-e.x,-1,1)*e.v,dt*3);e.x+=e.vx*dt;}break;}
       case'lava':e.d+=e.vd*dt;break;
       case'shark':{const dy=e.d-G.s;
         if(e.st===0){if(dy<21){e.st=1;e.w=1.0*[1,1.25,1.45][G.assist]/Math.max(.9,e.q);e.d=G.s+dy;say(G,'warn',{id:e.id});}else break;}
-        if(e.st===1){e.w-=dt;e.rel=Math.max(3.5,(e.rel==null?dy:e.rel)-G.spd*dt*.85);e.d=G.s+e.rel;e.x+=((e.side*5.6)-e.x)*Math.min(1,dt*5);if(e.w<=0){e.st=2;e.vx=-e.side*9.8*e.q;e.near2=0;say(G,'dash',{id:e.id});}}
-        else if(e.st===2){e.x+=e.vx*dt;if(e.x*Math.sign(e.vx)>7){e.n--;if(e.n>0){e.st=1;e.side=Math.sign(e.x);e.face=-e.side;e.rel=14;e.w=.95;e.d=G.s+e.rel;say(G,'warn',{id:e.id});}else e.hit=true;}}
+        if(e.st===1){e.w-=dt;/* 라빈이 있는 높이를 노리지만 천천히 따라가므로 위아래로 빠져나갈 수 있음 */e.aim=e.aim==null?G.oy/K:e.aim+clamp(G.oy/K-e.aim,-7*dt,7*dt);e.rel=Math.max(3.5+e.aim,(e.rel==null?dy:e.rel)-G.spd*dt*.85);e.d=G.s+e.rel;e.x+=((e.side*5.6)-e.x)*Math.min(1,dt*5);if(e.w<=0){e.st=2;e.vx=-e.side*9.8*e.q;e.near2=0;say(G,'dash',{id:e.id});}}
+        else if(e.st===2){e.x+=e.vx*dt;if(e.x*Math.sign(e.vx)>7){e.n--;if(e.n>0){e.st=1;e.side=Math.sign(e.x);e.face=-e.side;e.rel=14+Math.max(0,G.oy/K);e.w=.95;e.d=G.s+e.rel;say(G,'warn',{id:e.id});}else e.hit=true;}}
         break;}
       case'ink':if(e.ref){e.d+=e.vd*dt;e.x+=((G.boss&&G.boss.x||0)-e.x)*Math.min(1,dt*3);if(e.d-G.s>27){e.hit=true;bossHit(G,3,'reflect');}}else{e.d+=(e.vd+G.spd)*dt;e.x+=(e.ax-e.x)*Math.min(1,dt*2.2);}break;
     }
-    const dy=(e.d-G.s)*K;
+    const dy=(e.d-G.d)*K;
     if(ITEMS[e.type]){
       if(e.type!=='goal'&&magR>0&&(e.type==='coin'||e.type==='gem'||e.type==='fgem'||e.type==='bub'||e.type==='icec')){const dx=G.px-e.x,D=Math.hypot(dx,dy);if(D<magR&&D>.1){const v2=(9+G.spd*K)*dt/D;e.x+=dx*v2;e.d-=dy*v2/K;}}
-      if(e.type!=='goal'&&Math.hypot(e.x-G.px,(e.d-G.s)*K)<e.r+PR+.22)take(G,e);continue;}
+      if(e.type!=='goal'&&Math.hypot(e.x-G.px,(e.d-G.d)*K)<e.r+PR+.22)take(G,e);continue;}
     if(e.type==='fish'||e.safe)continue;
     /* 튕기기 */
     const hw=e.hw||0,ex=hw?Math.max(0,Math.abs(G.px-e.x)-hw):Math.abs(G.px-e.x),D=e.type==='shark'?Math.hypot(Math.max(0,ex-1.0),dy):Math.hypot(ex,dy);
@@ -232,12 +235,13 @@ function step(G,dt,inp){
   if(G.parryOk)G.parryOk=Math.max(0,G.parryOk-dt);
   /* 도착 */
   if(!G.endless&&G.state==='play'){if(!G.goalAt&&st.d1-G.depth<50&&(!G.boss||G.boss.act==='down')){G.goalAt=1;add(G,'goal',{d:G.s+(st.d1-G.depth)*(G.boss?.62:1),x:0,r:3});}
-    if(G.depth>=st.d1){G.depth=st.d1;G.state='goal';G.stT=0;say(G,'goal');}}
+    if(G.depth+G.oy/K*(G.boss?1.6:1)>=st.d1){G.depth=st.d1;G.state='goal';G.stT=0;say(G,'goal');}}
 }
 function move(G,dt,push){
-  const st=stageOf(G),ag=G.fx.agi*(1+.15*(G.buffs.agi||0)),mx=16.5*ag,ice=st.slip&&!G.endless||(G.endless&&st.slip),acc=ice?5.2*G.fx.slipPen:42;
-  /* 손가락에 바로 붙는 추종. 반대로 꺾을 때는 관성을 거의 없앰 */const want=clamp((G.tx-G.px)*(ice?6:21*(.55+.45*ag)),-mx,mx),turn=!ice&&want*G.vx<0?2.2:1;G.vx+=(want-G.vx)*(1-Math.exp(-acc*turn*dt));G.px+=(G.vx+(push||0))*dt;
+  const st=stageOf(G),ag=G.fx.agi*(1+.15*(G.buffs.agi||0)),mx=14.5*ag,ice=st.slip&&!G.endless||(G.endless&&st.slip),acc=ice?5.2*G.fx.slipPen:32;
+  /* 손가락을 바로 따라가되 멈출 때는 부드럽게 */const want=clamp((G.tx-G.px)*(ice?6:17*(.55+.45*ag)),-mx,mx),turn=!ice&&want*G.vx<0?1.35:1;G.vx+=(want-G.vx)*(1-Math.exp(-acc*turn*dt));G.px+=(G.vx+(push||0))*dt;
   if(G.px>HALF){G.px=HALF;if(G.vx>0)G.vx=0;}if(G.px<-HALF){G.px=-HALF;if(G.vx<0)G.vx=0;}
+  /* 위아래: 물살을 거슬러 오르는 쪽이 조금 느림 */const bs=G.boss&&G.boss.on&&G.boss.act!=='down',lo=bs?DOWN_BOSS:DOWN;G.ty=clamp(G.ty,-UP,lo);const wy=clamp((G.ty-G.oy)*13,-9*ag,13*ag);G.vy+=(wy-G.vy)*(1-Math.exp(-26*dt));G.oy=clamp(G.oy+G.vy*dt,-UP,DOWN);G.d=G.s+G.oy/K;
 }
 function pickBuff(G,id){G.buffs[id]=(G.buffs[id]||0)+1;if(id==='hp'){G.maxHp++;G.hp=G.maxHp;}G.state='play';G.inv=2;}
 
@@ -252,5 +256,5 @@ function settle(G,S){
   if(G.endless){r.rec=G.depth>S.bestDepth;S.bestDepth=Math.max(S.bestDepth,Math.floor(G.depth));}
   S.coins+=r.coins;S.gems+=r.gems;S.xp+=r.xp;r.lv1=PD.lvOf(S.xp);if(r.lv1>r.lv0){r.lvGem=(r.lv1-r.lv0)*5;S.gems+=r.lvGem;}return r;
 }
-PD.Core={newRun,step,settle,pickBuff,stageOf,ITEMS,HARD,RAD,add};
+PD.Core={UP,DOWN,DOWN_BOSS,newRun,step,settle,pickBuff,stageOf,ITEMS,HARD,RAD,add};
 })(typeof window!=='undefined'?window:globalThis);

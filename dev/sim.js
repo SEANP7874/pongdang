@@ -5,7 +5,7 @@ function predX(e,tc,pred,G){let x=e.x;if(!pred)return x;const T=Math.min(tc,2)*p
   if(e.type==='jelly')x=e.bx+Math.sin((e.t+T)*e.w+e.seed+(e.ph||0))*e.amp;else if(e.type==='crab'||(e.type==='statue'&&!e.gate)){const L=e.type==='crab'?3.7:2.65;x=e.x+e.vx*T;while(Math.abs(x)>L)x=Math.sign(x)*2*L-x;}
   else if(e.gate)x=clamp(e.o.cx+Math.sin((e.t+T)*.75*e.q+e.o.ph)*e.o.w,-1.7,1.7)+e.gate*(e.o.gap+e.hw);else if(e.type==='ink')x=e.ax;return x;}
 function decide(G,b,R){let best=0,bc=1e9;const hz=[],it=[];
-  for(const e of G.ents){if(e.hit||e.safe||e.type==='fish')continue;const dm=e.d-G.s;if(dm<-3||dm>b.sight)continue;if(Core.ITEMS[e.type]){it.push([e.x,dm,e.type]);continue;}
+  for(const e of G.ents){if(e.hit||e.safe||e.type==='fish')continue;const dm=e.d-G.d;if(dm<-3||dm>b.sight)continue;if(Core.ITEMS[e.type]){it.push([e.x,dm,e.type]);continue;}
     if(e.type==='shark'){if(G.fx.shark)continue;/* 예고선을 보고 상어가 지나갈 자리를 피함 */if(e.st>=1){const tc=dm/Math.max(4,G.spd),wt=e.st===1?e.w:0;if(e.gs==null)e.gs=(R()-.5)*b.noise*4;hz.push([e.x+(e.st===1?-e.side*9.8*e.q:e.vx)*Math.max(0,tc-wt)+e.gs,dm,{r:1.6,type:'shark'}]);}continue;}
     if(e.missFor==null)e.missFor=R()<b.miss?1:0;if(e.missFor&&dm>5)continue;
     const vr=e.type==='ink'?8.5:G.spd-(e.vd||0),tc=Math.max(0,dm/Math.max(4,vr));hz.push([predX(e,tc,b.pred,G),dm,e]);}
@@ -15,13 +15,13 @@ function decide(G,b,R){let best=0,bc=1e9;const hz=[],it=[];
       const need=(e.type==='puffer'?1.0:e.r)+(e.hw||0)+PR+.25,g=need-Math.abs(x-ex);if(g>0)c+=g*5*(dm<9?1.6:1)*Math.max(.25,1-dm/40);
       /* 가로질러 가야 하면 위험 */if(dm<4.5&&((ex-G.px)*(ex-x)<0))c+=4;}
     for(const[ix,dm,t]of it){const near=Math.abs(x-ix);if(near<.6)c-=(t==='bub'?(G.o2<55?6:1.2):t==='icec'?(G.heat>35?5:1):t==='heart'||t==='star'?4:t==='coin'?.28:1)*Math.max(.2,1-dm/40);}
-    if(B&&B.on){if(B.act.startsWith('slam')&&B.lanes&&B.T<B.tel+.6)for(const l of B.lanes)if(Math.abs(x-l)<1.25)c+=9;if(B.act==='wall'&&B.wy>-2)c+=Math.max(0,Math.abs(x-B.gap)-(B.gw-.6))*7;if(B.act==='suck'&&Math.abs(x)<2)c+=8;}
+    if(B&&B.on){if(B.act.startsWith('slam')&&B.lanes&&B.T<B.tel+.6)for(const l of B.lanes)if(Math.abs(x-l)<1.25)c+=9;if(B.act==='wall'&&B.wy>G.oy/K-2)c+=Math.max(0,Math.abs(x-B.gap)-(B.gw-.6))*7;if(B.act==='suck'&&Math.abs(x)<2)c+=8;}
     c+=(R()-.5)*b.noise;if(c<bc){bc=c;best=x;}}
   return best+(R()-.5)*b.noise*1.2;}
 function play(o,b,seed){const R=((a)=>()=>{a=(a*16807)%2147483647;return a/2147483647;})(seed*7919%2147483646+1);const G=Core.newRun(Object.assign({seed},o));let th=0,q=[],T=0;const dt=1/60;const why={};
   while(T<240){T+=dt;th-=dt;if(th<=0){th=b.think*(.8+.4*R());q.push([T+b.delay,decide(G,b,R)]);}
     const inp={};while(q.length&&q[0][0]<=T)inp.tx=q.shift()[1];
-    if(G.pcd<=0)for(const e of G.ents)if(!e.hit&&!Core.ITEMS[e.type]&&!Core.HARD[e.type]&&e.type!=='fish'&&!e.safe){const D=Math.hypot(e.x-G.px,(e.d-G.s)*K);if(D<e.r+1.7&&e.d>G.s-1){if(e.pr==null)e.pr=R()<b.parry;if(e.pr)inp.parry=true;}}
+    if(G.pcd<=0)for(const e of G.ents)if(!e.hit&&!Core.ITEMS[e.type]&&!Core.HARD[e.type]&&e.type!=='fish'&&!e.safe){const D=Math.hypot(e.x-G.px,(e.d-G.d)*K);if(D<e.r+1.7&&e.d>G.d-1){if(e.pr==null)e.pr=R()<b.parry;if(e.pr)inp.parry=true;}}
     G.ev.length=0;Core.step(G,dt,inp);for(const v of G.ev)if(v.t==='hurt')why[v.why]=(why[v.why]||0)+1;
     if(G.state==='buff')Core.pickBuff(G,G.offer[0].id);if(G.state==='dead'||G.state==='goal')break;}
   return{G,T,why};}
