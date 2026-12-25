@@ -1,4 +1,4 @@
-const CACHE = 'pongdang-v1';
+const CACHE = 'pongdang-v3';
 const FILES = [
   '/pongdang/',
   '/pongdang/index.html',
@@ -25,9 +25,14 @@ self.addEventListener('activate', e => {
   self.clients.claim();
 });
 
-// 요청 가로채기: 캐시 우선, 없으면 네트워크
+// 요청 가로채기: 네트워크 우선(항상 최신 버전), 오프라인이면 캐시
 self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
   e.respondWith(
-    caches.match(e.request).then(cached => cached || fetch(e.request))
+    fetch(e.request).then(res => {
+      const copy = res.clone();
+      caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
+      return res;
+    }).catch(() => caches.match(e.request))
   );
 });
