@@ -235,8 +235,8 @@ function step(G,dt,inp){
     if(G.depth>=st.d1){G.depth=st.d1;G.state='goal';G.stT=0;say(G,'goal');}}
 }
 function move(G,dt,push){
-  const st=stageOf(G),ag=G.fx.agi*(1+.15*(G.buffs.agi||0)),mx=11.5*ag,ice=st.slip&&!G.endless||(G.endless&&st.slip),acc=ice?4.2*G.fx.slipPen:20;
-  const want=clamp((G.tx-G.px)*(ice?5:13),-mx,mx);G.vx+=(want-G.vx)*Math.min(1,acc*dt);G.px+=(G.vx+(push||0))*dt;
+  const st=stageOf(G),ag=G.fx.agi*(1+.15*(G.buffs.agi||0)),mx=16.5*ag,ice=st.slip&&!G.endless||(G.endless&&st.slip),acc=ice?5.2*G.fx.slipPen:42;
+  /* 손가락에 바로 붙는 추종. 반대로 꺾을 때는 관성을 거의 없앰 */const want=clamp((G.tx-G.px)*(ice?6:21*(.55+.45*ag)),-mx,mx),turn=!ice&&want*G.vx<0?2.2:1;G.vx+=(want-G.vx)*(1-Math.exp(-acc*turn*dt));G.px+=(G.vx+(push||0))*dt;
   if(G.px>HALF){G.px=HALF;if(G.vx>0)G.vx=0;}if(G.px<-HALF){G.px=-HALF;if(G.vx<0)G.vx=0;}
 }
 function pickBuff(G,id){G.buffs[id]=(G.buffs[id]||0)+1;if(id==='hp'){G.maxHp++;G.hp=G.maxHp;}G.state='play';G.inv=2;}

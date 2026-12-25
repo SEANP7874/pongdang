@@ -113,19 +113,21 @@ function grad(){if(gradTex)return gradTex;
   for(let i=0;i<n;i++){const x=i/(n-1);let v=.50+.24*smooth(.40,.50,x)+.26*smooth(.66,.80,x);v=Math.round(clamp(v,0,1)*255);d.set([v,v,v,255],i*4);}
   gradTex=new T.DataTexture(d,n,1);gradTex.minFilter=gradTex.magFilter=T.LinearFilter;gradTex.needsUpdate=true;return gradTex;}
 
+/* 부드러운 명암 (라빈 전용): 계단 없이 이어지는 그림자 */
+let gradST=null;function gradS(){if(gradST)return gradST;const n=128,d=new Uint8Array(n*4);for(let i=0;i<n;i++){const x=i/(n-1),v=Math.round((.46+.54*smooth(.22,.86,x))*255);d.set([v,v,v,255],i*4);}gradST=new T.DataTexture(d,n,1);gradST.minFilter=gradST.magFilter=T.LinearFilter;gradST.needsUpdate=true;return gradST;}
 /* 셀 재질. opt: spec, rim, caus, sway{amp,freq}, swim{amp,k}, emis, opacity, map, side */
 const cache={};
 const NOISE='float vh3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}float vn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(vh3(i),vh3(i+vec3(1,0,0)),f.x),mix(vh3(i+vec3(0,1,0)),vh3(i+vec3(1,1,0)),f.x),f.y),mix(mix(vh3(i+vec3(0,0,1)),vh3(i+vec3(1,0,1)),f.x),mix(vh3(i+vec3(0,1,1)),vh3(i+vec3(1,1,1)),f.x),f.y),f.z);}\n';
 function toon(opt){
-  opt=opt||{};const key=JSON.stringify(opt,(k,v)=>v&&v.isTexture?v.uuid:v);if(cache[key])return cache[key];
-  const m=new T.MeshToonMaterial({color:opt.color||'#ffffff',vertexColors:opt.vc!==false,gradientMap:grad()});
+  opt=opt||{};const fx=opt.fx||{},key=JSON.stringify(opt,(k,v)=>k==='uni'?undefined:v&&v.isTexture?v.uuid:v);if(!fx.uniq&&cache[key])return cache[key];
+  const m=new T.MeshToonMaterial({color:opt.color||'#ffffff',vertexColors:opt.vc!==false,gradientMap:opt.soft?gradS():grad()});
   if(opt.map)m.map=opt.map;if(opt.emis){m.emissive=new T.Color(opt.emis);m.emissiveIntensity=opt.ei==null?1:opt.ei;}
   if(opt.opacity!=null){m.transparent=true;m.opacity=opt.opacity;if(opt.dw===false)m.depthWrite=false;}
   if(opt.side)m.side=opt.side;if(opt.flat)m.flatShading=true;
   m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,U);
-    s.vertexShader='uniform float uT;varying vec3 vWP,vOP;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-      vOP=position;float sd=0.;
+    Object.assign(s.uniforms,U,fx.uni||{});
+    s.vertexShader='uniform float uT;varying vec3 vWP,vOP,vON;varying vec2 vU0;\n'+(fx.vpars?fx.vpars+'\n':'')+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+      vOP=position;vON=normal;vU0=uv;float sd=0.;${fx.vert||''}
       #ifdef USE_INSTANCING
         sd=instanceMatrix[3].x*1.7+instanceMatrix[3].z*2.3;
       #endif
@@ -138,27 +140,28 @@ function toon(opt){
         wpp=instanceMatrix*wpp;
       #endif
       vWP=(modelMatrix*wpp).xyz;`);
-    s.fragmentShader='uniform float uT,uCaus,uRim;uniform vec3 uRimCol;varying vec3 vWP,vOP;\n'+(opt.grain?NOISE:'')+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-      ${opt.grain?`{float g1=vn3(vOP*4.2),g2=vn3(vOP*11.),g3=vn3(vOP*27.);float ck=smoothstep(.0,.07,abs(vn3(vOP*vec3(3.1,5.2,3.1)+7.)-.5));diffuseColor.rgb*=(.74+.30*g1+.20*g2+.16*g3)*mix(.80,1.,ck);}`:''}`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-      ${opt.grain?'normal=normalize(normal+.62*(vec3(vn3(vOP*5.),vn3(vOP*5.+11.),vn3(vOP*5.+23.))-.5)+.30*(vec3(vn3(vOP*13.),vn3(vOP*13.+7.),0.5)-.5));':''}`).replace('#include <opaque_fragment>',`
+    s.fragmentShader='uniform float uT,uCaus,uRim;uniform vec3 uRimCol;varying vec3 vWP,vOP,vON;varying vec2 vU0;\n'+(opt.grain||opt.fx?NOISE:'')+(fx.pars?fx.pars+'\n':'')+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      ${opt.grain?`{float g1=vn3(vOP*4.2),g2=vn3(vOP*11.),g3=vn3(vOP*27.);float ck=smoothstep(.0,.07,abs(vn3(vOP*vec3(3.1,5.2,3.1)+7.)-.5));diffuseColor.rgb*=(.74+.30*g1+.20*g2+.16*g3)*mix(.80,1.,ck);}`:''}${fx.color||''}`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+      ${opt.grain?'normal=normalize(normal+.62*(vec3(vn3(vOP*5.),vn3(vOP*5.+11.),vn3(vOP*5.+23.))-.5)+.30*(vec3(vn3(vOP*13.),vn3(vOP*13.+7.),0.5)-.5));':''}${fx.norm||''}`).replace('#include <opaque_fragment>',`
+      ${opt.soft?'{/* 가까운 조명에 하얗게 날아가지 않게 */vec3 rt=outgoingLight/max(diffuseColor.rgb,vec3(.02));float mx=max(rt.r,max(rt.g,rt.b));if(mx>1.)outgoingLight*=(1.+(mx-1.)*.16)/mx;}':''}
       vec3 vd=normalize(vViewPosition);
       float rimv=pow(1.-clamp(dot(vd,normal),0.,1.),2.6);
-      outgoingLight+=uRimCol*rimv*uRim*${(opt.rim==null?.42:opt.rim).toFixed(3)}*(.35+.65*clamp(normal.y*.6+.5,0.,1.));
+      outgoingLight+=uRimCol*${opt.rimc?`vec3(${opt.rimc.map(v=>(+v).toFixed(2)).join(',')})`:'1.'}*rimv*uRim*${(opt.rim==null?.42:opt.rim).toFixed(3)}*(.35+.65*clamp(normal.y*.6+.5,0.,1.));
       ${opt.spec?`{vec3 hv=normalize(vec3(-.35,.8,.7));float sp=pow(clamp(dot(normal,normalize(hv+vd*.6)),0.,1.),${(opt.shin||46).toFixed(1)});outgoingLight+=vec3(1.)*smoothstep(.25,.6,sp)*${(+opt.spec).toFixed(3)};}`:''}
       ${opt.caus===0?'':`{vec2 q=vWP.xz*.55+vWP.y*vec2(.31,.23);float a=sin(q.x*2.1+uT*1.1+sin(q.y*1.7+uT*.7)*1.6);float b=sin(q.y*2.4-uT*.9+sin(q.x*1.9-uT*.6)*1.5);
         float c=pow(1.-abs(a*b),7.);vec3 wn=inverseTransformDirection(normal,viewMatrix);outgoingLight+=diffuseColor.rgb*c*uCaus*${(opt.caus==null?.5:opt.caus).toFixed(3)}*clamp(wn.y*.7+.45,0.,1.);}`}
+      ${fx.post||''}
       #include <opaque_fragment>`);
   };
   m.customProgramCacheKey=()=>key;
-  cache[key]=m;return m;
+  if(!fx.uniq)cache[key]=m;return m;
 }
 /* 외곽선: 뒤집힌 껍질 */
 function outline(w,opt){
   opt=opt||{};const key='o'+w+JSON.stringify(opt);if(cache[key])return cache[key];
   const m=new T.MeshBasicMaterial({color:opt.color||'#17121f',side:T.BackSide});
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
-    s.vertexShader='uniform float uT;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <beginnormal_vertex>
-      vec3 transformed=vec3(position)+normalize(objectNormal)*${w.toFixed(4)};float sd=0.;
+    s.vertexShader='uniform float uT;\n'+s.vertexShader.replace('#include <begin_vertex>',`vec3 transformed=vec3(position)+normalize(normal)*${w.toFixed(4)};float sd=0.;
       ${opt.swim?`{float q=smoothstep(${(opt.swim.a||.8).toFixed(2)},${(opt.swim.b||-1.8).toFixed(2)},position.x);transformed.z+=sin(uT*${(opt.swim.f||8).toFixed(2)}+position.x*${(opt.swim.k||1.6).toFixed(2)})*${(+opt.swim.amp).toFixed(3)}*q;}`:''}`);};
   m.customProgramCacheKey=()=>key;cache[key]=m;return m;
 }
@@ -176,5 +179,30 @@ function glow(col,size,op){
 function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
 function mixHex(a,b,t){return '#'+_c.set(a).lerp(_c2.set(b),clamp(t,0,1)).getHexString();}
 
-window.G3={T,TAU,clamp,lerp,smooth,rng,noise3,fbm,Mesher,grid,fixOut,sph,sq,loft,tube,capsule,starGeo,U,toon,outline,solid,glow,canvasTex,mixHex};
+/* ---------- 연속 곡면: 거리함수(SDF)로 정의한 형태에서 매끄러운 표면을 뽑아냄 ---------- */
+const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25;},smax=(a,b,k)=>-smin(-a,-b,k);
+const ell=(x,y,z,c,r)=>{const a=(x-c[0])/r[0],b=(y-c[1])/r[1],d=(z-c[2])/r[2],k0=Math.sqrt(a*a+b*b+d*d),e=a/r[0],f=b/r[1],g=d/r[2],k1=Math.sqrt(e*e+f*f+g*g);return k1<1e-6?-Math.min(...r):k0*(k0-1)/k1;};
+/* 양 끝 반지름이 다른 캡슐 */
+const cone=(x,y,z,a,b,r0,r1)=>{const bx=b[0]-a[0],by=b[1]-a[1],bz=b[2]-a[2],px=x-a[0],py=y-a[1],pz=z-a[2],t=clamp((px*bx+py*by+pz*bz)/(bx*bx+by*by+bz*bz),0,1);return Math.hypot(px-bx*t,py-by*t,pz-bz*t)-(r0+(r1-r0)*t);};
+/* f(x,y,z)<0 이 안쪽. 표면 격자(surface nets) 후 실제 곡면으로 끌어붙이고 법선은 기울기에서 계산 */
+function skin3(f,lo,hi,h){
+  const n=[0,1,2].map(i=>Math.ceil((hi[i]-lo[i])/h)+1),[nx,ny,nz]=n,V=new Float32Array(nx*ny*nz),id=(i,j,k)=>i+nx*(j+ny*k);
+  /* 표면에서 먼 덩어리는 한 번만 계산해 건너뜀 */const B=5,R=h*(B-1)*.8661*1.5+h*2;
+  for(let k0=0;k0<nz;k0+=B)for(let j0=0;j0<ny;j0+=B)for(let i0=0;i0<nx;i0+=B){const c=(B-1)/2,d=f(lo[0]+(i0+c)*h,lo[1]+(j0+c)*h,lo[2]+(k0+c)*h),far=Math.abs(d)>R;
+    for(let k=k0;k<Math.min(nz,k0+B);k++)for(let j=j0;j<Math.min(ny,j0+B);j++)for(let i=i0;i<Math.min(nx,i0+B);i++)V[id(i,j,k)]=far?d:f(lo[0]+i*h,lo[1]+j*h,lo[2]+k*h);}
+  const cell=new Int32Array(nx*ny*nz).fill(-1),P=[];
+  for(let k=0;k<nz-1;k++)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){let c=0,x=0,y=0,z=0;const v=[];for(let q=0;q<8;q++)v.push(V[id(i+(q&1),j+(q>>1&1),k+(q>>2))]);
+    for(let q=0;q<8;q++)for(const b of[1,2,4]){if(q&b)continue;const a=v[q],d=v[q|b];if((a<0)===(d<0))continue;const t=a/(a-d);c++;x+=(q&1)+(b===1?t:0);y+=(q>>1&1)+(b===2?t:0);z+=(q>>2)+(b===4?t:0);}
+    if(c){cell[id(i,j,k)]=P.length/3;P.push(lo[0]+(i+x/c)*h,lo[1]+(j+y/c)*h,lo[2]+(k+z/c)*h);}}
+  const G=(x,y,z)=>{const e=.004;return[f(x+e,y,z)-f(x-e,y,z),f(x,y+e,z)-f(x,y-e,z),f(x,y,z+e)-f(x,y,z-e)].map(q=>q/(2*e));};
+  const N=new Float32Array(P.length);for(let q=0;q<P.length;q+=3){for(let it=0;it<2;it++){const d=f(P[q],P[q+1],P[q+2]),g=G(P[q],P[q+1],P[q+2]),m=g[0]*g[0]+g[1]*g[1]+g[2]*g[2]+.02,s=clamp(d/m,-h*.5,h*.5)*.9;P[q]-=g[0]*s;P[q+1]-=g[1]*s;P[q+2]-=g[2]*s;}
+    const g=G(P[q],P[q+1],P[q+2]),l=Math.hypot(...g)||1;N[q]=g[0]/l;N[q+1]=g[1]/l;N[q+2]=g[2]/l;}
+  const I=[];const quad=(a,b,c,d)=>{if(a<0||b<0||c<0||d<0)return;const ux=P[b*3]-P[a*3],uy=P[b*3+1]-P[a*3+1],uz=P[b*3+2]-P[a*3+2],vx=P[c*3]-P[a*3],vy=P[c*3+1]-P[a*3+1],vz=P[c*3+2]-P[a*3+2];
+    const s=(uy*vz-uz*vy)*(N[a*3]+N[c*3])+(uz*vx-ux*vz)*(N[a*3+1]+N[c*3+1])+(ux*vy-uy*vx)*(N[a*3+2]+N[c*3+2]);if(s>=0)I.push(a,b,c,a,c,d);else I.push(a,c,b,a,d,c);};
+  for(let k=1;k<nz-1;k++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const a=V[id(i,j,k)]<0;
+    if(a!==(V[id(i+1,j,k)]<0))quad(cell[id(i,j-1,k-1)],cell[id(i,j,k-1)],cell[id(i,j,k)],cell[id(i,j-1,k)]);
+    if(a!==(V[id(i,j+1,k)]<0))quad(cell[id(i-1,j,k-1)],cell[id(i,j,k-1)],cell[id(i,j,k)],cell[id(i-1,j,k)]);
+    if(a!==(V[id(i,j,k+1)]<0))quad(cell[id(i-1,j-1,k)],cell[id(i,j-1,k)],cell[id(i,j,k)],cell[id(i-1,j,k)]);}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(P),3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setIndex(I);return g;}
+window.G3={T,TAU,clamp,lerp,smooth,rng,noise3,fbm,Mesher,grid,fixOut,sph,sq,loft,tube,capsule,starGeo,U,toon,outline,solid,glow,canvasTex,mixHex,smin,smax,ell,cone,skin3};
 })();

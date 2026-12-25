@@ -91,7 +91,7 @@ PD.BUFFS=[
 
 /* ---------- 저장 ---------- */
 const KEY='pongdang_v4';
-const S=PD.SAVE={v:4,coins:0,gems:0,stageUnlocked:1,best:{},stars:{},fails:{},bestDepth:0,xp:0,suits:{basic:1},suit:'basic',up:{fin:0,oxy:0,mag:0},sound:true,clearedAll:false,seen:{},cloud:{url:'',user:'',pin:''}};
+const S=PD.SAVE={v:4,coins:0,gems:0,stageUnlocked:1,best:{},stars:{},fails:{},bestDepth:0,xp:0,suits:{basic:1},suit:'basic',up:{fin:0,oxy:0,mag:0},sound:true,sens:2,clearedAll:false,seen:{},cloud:{url:'',user:'',pin:''}};
 PD.storageOK=true;
 const F=['coins','gems','stageUnlocked','bestDepth','xp','suit','clearedAll'];
 function norm(){if(!S.suits||!S.suits.basic)S.suits=Object.assign({basic:1},S.suits);if(!S.suits[S.suit])S.suit='basic';S.stageUnlocked=clamp(S.stageUnlocked|0||1,1,10);for(const k of['best','stars','fails','seen'])S[k]=S[k]||{};S.up=Object.assign({fin:0,oxy:0,mag:0},S.up);}

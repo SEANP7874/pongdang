@@ -29,11 +29,11 @@ class Parts{
 }
 
 /* ================= 바위와 장식 ================= */
-function rockGeo(seed,ry){const g=new T.IcosahedronGeometry(1,4),P=g.attributes.position;
-  for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i);let r=.72+.52*fbm(x*1.5+seed*7,y*1.5,z*1.5);r+=.10*Math.round(noise3(x*3+seed,y*5,z*3)*3)/3;P.setXYZ(i,x*r,y*r*ry,z*r);}
-  /* 이어지는 법선 */const key={},N=new Float32Array(P.count*3);g.computeVertexNormals();const n0=g.attributes.normal;for(let i=0;i<P.count;i++){const k=P.getX(i).toFixed(3)+P.getY(i).toFixed(3)+P.getZ(i).toFixed(3);const a=key[k]||(key[k]=[0,0,0]);a[0]+=n0.getX(i);a[1]+=n0.getY(i);a[2]+=n0.getZ(i);}
-  for(let i=0;i<P.count;i++){const a=key[P.getX(i).toFixed(3)+P.getY(i).toFixed(3)+P.getZ(i).toFixed(3)],L=Math.hypot(...a)||1;N[i*3]=a[0]/L;N[i*3+1]=a[1]/L;N[i*3+2]=a[2]/L;}
-  g.setAttribute('normal',new T.BufferAttribute(N,3));return g;}
+function rockGeo(seed,ry){const g=new T.IcosahedronGeometry(1,11),P=g.attributes.position,key={},V=[],I=[];
+  /* 겹치는 꼭짓점을 하나로 합쳐 면 경계 없이 매끈하게 */
+  for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),k=Math.round(x*2e3)+','+Math.round(y*2e3)+','+Math.round(z*2e3);if(key[k]==null){key[k]=V.length/3;
+      let r=.72+.52*fbm(x*1.5+seed*7,y*1.5,z*1.5);const q=noise3(x*3+seed,y*5,z*3)*3,f=Math.floor(q);r+=.10*(f+smooth(.22,.78,q-f))/3;r+=.035*(noise3(x*7+seed,y*7,z*7)-.5);V.push(x*r,y*r*ry,z*r);}I.push(key[k]);}
+  const o=new T.BufferGeometry();o.setAttribute('position',new T.Float32BufferAttribute(V,3));o.setIndex(I);o.computeVertexNormals();return o;}
 const rockCol=(c1,c2,c3,top)=>(x,y,z,nx,ny)=>{const n=fbm(x*3,y*3,z*3);if(top&&ny>.62&&n>.42)return mixHex(top,'#ffffff',(n-.42)*.35);return n>.60?c3:mixHex(c1,c2,n*1.4-.1+y*.12);};
 
 /* 바이옴별 바위 색과 장식 */

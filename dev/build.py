@@ -1,7 +1,7 @@
 # src 의 코드를 하나의 index.html 로 합침 (폰트는 실제 쓰인 글자만 추려서 내장)
 import re,base64,subprocess,os,sys
 D=os.path.dirname(os.path.abspath(__file__));rd=lambda p:open(os.path.join(D,p),encoding='utf-8').read()
-JS=['geo','rabin','creatures','data','core','world','audio','main']
+JS=['geo','body','rabin','creatures','data','core','world','audio','main']
 src=rd('src/ui.html')+''.join(rd(f'src/{j}.js') for j in JS)+'준비 중이 브라우저는를지원하지 않아요풍덩가나다라마바사아자차카타파하'
 chars=''.join(sorted(set(c for c in src if ord(c)>126)))+''.join(chr(i) for i in range(32,127))
 F=os.environ.get('JUA')
