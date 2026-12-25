@@ -10,6 +10,13 @@ const PD=R.PD,{K,HALF,PR,clamp}=PD,TAU=Math.PI*2,lerp=(a,b,t)=>a+(b-a)*t;
 const ITEMS={coin:1,gem:1,fgem:1,bub:1,icec:1,star:1,heart:1,fairy:1,chest:1,goal:1};
 const RAD={coin:.36,gem:.44,fgem:.46,bub:.60,icec:.52,star:.62,heart:.55,fairy:.58,chest:.78,jelly:.66,puffer:.62,crab:.62,shark:.62,mine:.66,statue:.62,angler:.80,lava:.60,iceS:.64,fish:.42,ink:.52};
 const UP=1.25,DOWN=6.6,DOWN_BOSS=1.6;            /* 위아래로 움직일 수 있는 폭 */
+/* ---------- 튕기기 힘 ----------
+   기본은 피하기. 몬스터 하나를 피할 때마다 1, 아슬아슬하게 피하면 2 가 모이고, 필요한 만큼 모이면
+   튕기기가 켜져 PMAX 번 쓸 수 있음. 다 쓰면 꺼지고 처음부터 다시 모음. 헛손질은 횟수를 쓰지 않음 */
+const PMAX=3;
+const needOf=G=>(G.endless?8+Math.min(6,Math.floor(G.depth/1000)):stageOf(G).pn)*[1,.8,.65][G.assist];
+function power(G,v){if(G.chg>0||G.star>0||G.feverOn>0)return;G.pw=Math.min(100,G.pw+v*100*G.fx.pgain*(1+.25*(G.buffs.parry||0))/needOf(G));if(G.pw>=100)ready(G);}
+function ready(G){G.pw=100;const m=PMAX+(G.buffs.parry||0);if(G.chg>=m)return;G.chg=G.chgM=m;say(G,'ready',{n:m});}
 const HARD={statue:1,wall:1,slam:1};              /* 튕길 수 없는 것 */
 let UID=1;
 function mulberry(a){return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -18,7 +25,7 @@ function newRun(o){
   const S=o.save||PD.SAVE,rl=PD.lvOf(S.xp),st=PD.STAGES[o.stage||0],fx=PD.fx(S.suit,S.suits[S.suit]||1,S.up,rl);
   const hp=fx.hpFix||PD.maxHp(rl),assist=o.endless?0:Math.min(2,Math.floor((S.fails&&S.fails[o.stage]||0)/2));
   const G={endless:!!o.endless,stage:o.stage||0,s:0,s0:0,depth:o.endless?0:st.d0,startD:o.endless?0:st.d0,spd:0,t:0,px:0,vx:0,tx:0,oy:0,vy:0,ty:0,d:0,hp,maxHp:hp,o2:100,heat:0,inv:0,shield:fx.shieldCd>0||assist>0,shT:0,
-    parry:0,pcd:0,combo:0,comboT:0,maxCombo:0,fever:0,feverOn:0,star:0,fairy:0,boost:0,x2:0,coins:0,gems:0,hits:0,parries:0,near:0,coinSeen:0,coinGot:0,nightT:0,night:false,cyc:0,
+    parry:0,pcd:0,pw:0,chg:0,chgM:PMAX,pUse:0,combo:0,comboT:0,maxCombo:0,fever:0,feverOn:0,star:0,fairy:0,boost:0,x2:0,coins:0,gems:0,hits:0,parries:0,near:0,coinSeen:0,coinGot:0,nightT:0,night:false,cyc:0,
     ents:[],ev:[],next:16,nextBub:o.endless?70:st.bub*.75,nextIce:0,nextHeart:0,nextStar:o.endless?420:(o.stage>=2?(st.d1-st.d0)*(.35+.25*Math.random()):1e9),nextFairy:o.endless?260:(o.stage>=1?(st.d1-st.d0)*(.18+.5*Math.random()):1e9),
     lastPat:'',state:'play',stT:0,fx,rl,suit:S.suit,assist,buffs:{},nextBuff:1000,nextMini:1500,push:0,o2low:0,revived:!fx.revive,boss:null,rnd:o.seed!=null?mulberry(o.seed):Math.random,biome:-1,goalAt:0};
   if(st.boss&&!o.endless){G.boss={on:false,hp:45,max:45,phase:1,act:'wait',k:0,T:0,cd:2.6,n:0,mini:false};}
@@ -114,7 +121,7 @@ function take(G,e){
 }
 function kill(G,e,how){e.hit=true;e.kill=how;say(G,'kill',{x:e.x,d:e.d,id:e.id,type:e.type,how});}
 function doParry(G,e){
-  G.parries++;G.parryOk=.35;G.pcd=Math.min(G.pcd,.18);gain(G,3);feverUp(G,14);G.o2=Math.min(100,G.o2+3);const n=Math.max(1,Math.round(3*G.fx.coin));G.coins+=n;
+  G.parries++;/* 한 번 휘두를 때 여럿을 튕겨도 1번으로 침 */if(!G.pUse){G.pUse=1;G.chg--;if(G.chg<=0){G.chg=0;G.pw=0;say(G,'spent');}}G.parryOk=.35;G.pcd=Math.min(G.pcd,.18);gain(G,3);feverUp(G,14);G.o2=Math.min(100,G.o2+3);const n=Math.max(1,Math.round(3*G.fx.coin));G.coins+=n;
   if(e.type==='ink'){e.ref=true;e.vd=26;e.safe=true;say(G,'reflect',{x:e.x,d:e.d,n});return;}
   kill(G,e,'parry');say(G,'parry',{x:e.x,d:e.d,n,type:e.type});
   if(e.type==='iceS')add(G,'icec',{d:e.d+9,x:e.x});
@@ -131,7 +138,7 @@ function bossHit(G,n,how){const b=G.boss;if(!b||!b.on||b.act==='down'||b.act==='
   else if(ph>b.phase){b.phase=ph;b.act='roar';b.T=0;for(const e of G.ents)if(!ITEMS[e.type])e.hit=true;if(ph===3)add(G,'heart',{d:G.s+34,x:rr(G,-2.5,2.5)});add(G,'bub',{d:G.s+44,x:rr(G,-3,3)});if(ph===3)add(G,'star',{d:G.s+56,x:rr(G,-2.5,2.5)});say(G,'bossphase',{ph});}}
 function boss(G,dt){
   const b=G.boss,st=stageOf(G),fx=G.fx;b.T+=dt;b.x=lerp(b.x||0,clamp(G.px*.55+Math.sin(G.t*.8)*1.2,-2.4,2.4),1-Math.exp(-dt*1.2));
-  if(!b.on){if(G.s>=62||b.mini){b.on=true;b.act='intro';b.T=0;b.bubT=5;say(G,'bossintro',{mini:b.mini});}return;}
+  if(!b.on){if(G.s>=62||b.mini){b.on=true;b.act='intro';b.T=0;b.bubT=5;/* 먹물탄을 되돌려줄 수 있게 시작할 때 켜 줌 */ready(G);say(G,'bossintro',{mini:b.mini});}return;}
   if(b.act==='intro'){if(b.T>3.4){b.act='idle';b.T=0;b.cd=1.0;}return;}
   if(b.act==='roar'){if(b.T>1.9){b.act='idle';b.T=0;b.cd=.8;}return;}
   if(b.act==='down'){return;}
@@ -157,7 +164,7 @@ function boss(G,dt){
     if(b.shots<=0&&!G.ents.some(e=>e.type==='ink'&&!e.hit&&!e.ref))fin1(G,b);
   }else if(b.act==='suck'){/* 소용돌이: 가운데로 빨려 들어감. 가장자리로 버티기 */const k=clamp(b.T/.6,0,1)*clamp((4.2-b.T)/.6,0,1);G.pull=-Math.sign(G.px||.01)*3.0*k;if(b.T>1&&b.T<3.6&&Math.abs(G.px)<.75)hurt(G,1,'suck');if(b.T>4.2){G.pull=0;fin1(G,b);}}
 }
-function fin1(G,b){if(G.hits===b.hitP&&b.act!=='ink')bossHit(G,b.act.startsWith('slam')&&!b.mini?1+b.phase:2,'dodge');if(b.act==='down'||b.act==='roar')return;b.act='idle';b.T=0;b.cd=(b.phase===1?.9:b.phase===2?.6:.4)*[1,1.2,1.4][G.assist];}
+function fin1(G,b){if(G.hits===b.hitP&&b.act!=='ink')power(G,1.5);if(G.hits===b.hitP&&b.act!=='ink')bossHit(G,b.act.startsWith('slam')&&!b.mini?1+b.phase:2,'dodge');if(b.act==='down'||b.act==='roar')return;b.act='idle';b.T=0;b.cd=(b.phase===1?.9:b.phase===2?.6:.4)*[1,1.2,1.4][G.assist];}
 
 /* ---------- 한 프레임 ---------- */
 function step(G,dt,inp){
@@ -178,7 +185,7 @@ function step(G,dt,inp){
   if(G.boss&&!G.boss.mini&&G.boss.on){const b=G.boss,a=st.d0+62,z=st.d1-60;b.dr=lerp(b.dr==null?0:b.dr,1-b.hp/b.max,1-Math.exp(-dt*1.2));if(b.act!=='down')G.depth=a+(z-a)*b.dr;else G.depth+=G.spd*dt*1.6;}
   else if(!(G.boss&&G.boss.mini&&G.boss.on))G.depth+=G.spd*dt;
   /* 이동 */
-  if(inp.parry&&G.pcd<=0&&G.parry<=0){G.parry=.34;G.pcd=fx.parryCd*Math.pow(.75,G.buffs.parry||0);say(G,'swing');}
+  if(inp.parry&&G.chg>0&&G.pcd<=0&&G.parry<=0){G.parry=.34;G.pUse=0;G.pcd=fx.parryCd;say(G,'swing');}
   G.parry=Math.max(0,G.parry-dt);G.pcd=Math.max(0,G.pcd-dt);G.inv=Math.max(0,G.inv-dt);
   let push=G.pull||0;if(st.current&&!inBoss){const c=Math.sin(G.s*.045);G.cur=c>.25?1:c<-.25?-1:0;push+=G.cur*2.1;}else G.cur=0;
   if(inp.tx!=null)G.tx=inp.tx;if(inp.ty!=null)G.ty=inp.ty;move(G,dt,push);
@@ -211,7 +218,7 @@ function step(G,dt,inp){
       case'shark':{const dy=e.d-G.s;
         if(e.st===0){if(dy<21){e.st=1;e.w=1.0*[1,1.25,1.45][G.assist]/Math.max(.9,e.q);e.d=G.s+dy;say(G,'warn',{id:e.id});}else break;}
         if(e.st===1){e.w-=dt;/* 라빈이 있는 높이를 노리지만 천천히 따라가므로 위아래로 빠져나갈 수 있음 */e.aim=e.aim==null?G.oy/K:e.aim+clamp(G.oy/K-e.aim,-7*dt,7*dt);e.rel=Math.max(3.5+e.aim,(e.rel==null?dy:e.rel)-G.spd*dt*.85);e.d=G.s+e.rel;e.x+=((e.side*5.6)-e.x)*Math.min(1,dt*5);if(e.w<=0){e.st=2;e.vx=-e.side*9.8*e.q;e.near2=0;say(G,'dash',{id:e.id});}}
-        else if(e.st===2){e.x+=e.vx*dt;if(e.x*Math.sign(e.vx)>7){e.n--;if(e.n>0){e.st=1;e.side=Math.sign(e.x);e.face=-e.side;e.rel=14+Math.max(0,G.oy/K);e.w=.95;e.d=G.s+e.rel;say(G,'warn',{id:e.id});}else e.hit=true;}}
+        else if(e.st===2){e.x+=e.vx*dt;if(e.x*Math.sign(e.vx)>7){if(!fx.shark)power(G,1.5);e.n--;if(e.n>0){e.st=1;e.side=Math.sign(e.x);e.face=-e.side;e.rel=14+Math.max(0,G.oy/K);e.w=.95;e.d=G.s+e.rel;say(G,'warn',{id:e.id});}else e.hit=true;}}
         break;}
       case'ink':if(e.ref){e.d+=e.vd*dt;e.x+=((G.boss&&G.boss.x||0)-e.x)*Math.min(1,dt*3);if(e.d-G.s>27){e.hit=true;bossHit(G,3,'reflect');}}else{e.d+=(e.vd+G.spd)*dt;e.x+=(e.ax-e.x)*Math.min(1,dt*2.2);}break;
     }
@@ -229,7 +236,7 @@ function step(G,dt,inp){
       if(e.type==='shark'&&fx.shark)continue;
       if(e.type==='lava'&&fx.lavaOk){kill(G,e,'melt');G.heat=Math.min(100,G.heat+8);continue;}
       const dm=(e.type==='jelly'||e.type==='puffer')?fx.jelly:1;const was=G.inv<=0;hurt(G,dm,e.type,e);if(was&&!HARD[e.type])kill(G,e,'bump');
-    }else if(dy<-.2&&!e.nm){e.nm=1;if(D<e.r+PR+.75&&G.inv<=0){G.near++;gain(G,1);feverUp(G,5);say(G,'near',{x:e.x,d:e.d});}}
+    }else if(dy<-.2&&!e.nm){e.nm=1;const nr=D<e.r+PR+.75&&G.inv<=0;if(e.type!=='shark')power(G,(nr?2:1)*(e.gate?.5:1));if(nr){G.near++;gain(G,1);feverUp(G,5);say(G,'near',{x:e.x,d:e.d});}}
   }
   G.ents=G.ents.filter(e=>!e.hit&&e.d>G.s-26&&Math.abs(e.x)<13);
   if(G.parryOk)G.parryOk=Math.max(0,G.parryOk-dt);
@@ -256,5 +263,5 @@ function settle(G,S){
   if(G.endless){r.rec=G.depth>S.bestDepth;S.bestDepth=Math.max(S.bestDepth,Math.floor(G.depth));}
   S.coins+=r.coins;S.gems+=r.gems;S.xp+=r.xp;r.lv1=PD.lvOf(S.xp);if(r.lv1>r.lv0){r.lvGem=(r.lv1-r.lv0)*5;S.gems+=r.lvGem;}return r;
 }
-PD.Core={UP,DOWN,DOWN_BOSS,newRun,step,settle,pickBuff,stageOf,ITEMS,HARD,RAD,add};
+PD.Core={PMAX,ready,UP,DOWN,DOWN_BOSS,newRun,step,settle,pickBuff,stageOf,ITEMS,HARD,RAD,add};
 })(typeof window!=='undefined'?window:globalThis);

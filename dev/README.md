@@ -8,6 +8,13 @@
 - 손가락 이동 배율은 `src/main.js` 의 GAIN, 따라오는 속도는 `src/core.js` 의 move 에서 조정
 - 위아래로 움직일 수 있는 폭은 `src/core.js` 맨 위의 UP, DOWN, DOWN_BOSS. 높이에 따른 속도 변화는 step 의 `G.oy>0?...` 부분
 
+## 튕기기 힘
+- 몬스터를 피하면 힘이 모이고(아슬아슬하면 2배), 가득 차면 3번 쓸 수 있고, 다 쓰면 꺼짐
+- 켜지는 데 필요한 피하기 횟수는 `src/data.js` STAGES 의 pn, 무한 모드는 `src/core.js` 의 needOf, 쓸 수 있는 횟수는 PMAX
+
+## 배포 전 점검
+- `node check_all.js` (playwright 필요) 게임의 모든 사건과 창을 4개 언어로 강제로 띄워 오류가 없는지 확인. 저장소 최상위 index.html 을 검사함
+
 ## 언어
 - 번역은 `src/i18n.js` 한 곳에 모여 있음. 한국어 문장이 열쇠이고 값은 [영어, 일본어, 중국어] 순서. 문구를 고치면 글꼴도 새로 추려야 함
 - 주소 끝에 `?lang=en`, `?lang=ja`, `?lang=zh`, `?lang=ko` 를 붙이면 그 언어로 열림

@@ -1,13 +1,13 @@
-const CACHE = 'pongdang-v7';
+const CACHE = 'pongdang-v8';
 const FILES = [
   '/pongdang/',
   '/pongdang/index.html',
   '/pongdang/manifest.json',
   '/pongdang/icon192.png',
   '/pongdang/icon512.png',
-  '/pongdang/fonts/ko-t.woff2?v=7',
-  '/pongdang/fonts/ko-b.woff2?v=7',
-  '/pongdang/fonts/en-t.woff2?v=7'
+  '/pongdang/fonts/ko-t.woff2?v=8',
+  '/pongdang/fonts/ko-b.woff2?v=8',
+  '/pongdang/fonts/en-t.woff2?v=8'
 ];
 
 // 설치: 파일 캐시 저장

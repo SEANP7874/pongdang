@@ -25,7 +25,7 @@ if FS:
 from PIL import Image
 LH=Image.open(os.path.join(D,'art/logo-ko.webp')).height
 # 글꼴과 3D 코드보다 먼저 뜨는 로딩 화면
-VER='7'
+VER='8'
 # 저장해 둔 언어, 없으면 휴대폰 언어. 주소 끝에 ?lang=en 처럼 적으면 그 언어로 열림
 LANG0='''(function(){var L=(location.search.match(/[?&]lang=(ko|en|ja|zh)/)||[])[1];if(!L)try{L=(JSON.parse(localStorage.getItem('pongdang_v4')||'{}')||{}).lang;}catch(e){}if(!L){var n=(navigator.language||'ko').toLowerCase();L=n.indexOf('ko')===0?'ko':n.indexOf('ja')===0?'ja':n.indexOf('zh')===0?'zh':'en';}window.LANG0=L;document.documentElement.lang=L==='zh'?'zh-CN':L;({ko:['ko-t','en-t','ko-b'],en:['en-t','en-b'],ja:['ja-t','ja-b'],zh:['zh-t','zh-b']}[L]).forEach(function(f){var l=document.createElement('link');l.rel='preload';l.as='font';l.type='font/woff2';l.crossOrigin='anonymous';l.href='fonts/'+f+'.woff2?v='''+VER+'''';document.head.appendChild(l);});})();'''
 BOOTL='''window.LOGO_KO=document.getElementById('bootL').src;if(LANG0!=='ko')document.getElementById('bootL').src='logo-'+LANG0+'.webp?v='''+VER+'''';'''
