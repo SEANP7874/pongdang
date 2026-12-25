@@ -6,21 +6,60 @@
   "scope": "/pongdang/",
   "display": "fullscreen",
   "orientation": "portrait",
-  "background_color": "#051766",
+  "background_color": "#7fdcff",
   "theme_color": "#051766",
   "lang": "ko",
   "icons": [
     {
-      "src": "icon192.png",
+      "src": "icon192.png?v=6",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "icon512.png",
+      "src": "icon512.png?v=6",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "icon-mask192.png?v=6",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon-mask512.png?v=6",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "categories": [
+    "games",
+    "kids"
+  ],
+  "screenshots": [
+    {
+      "src": "shot1.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "다이빙대 위의 라빈"
+    },
+    {
+      "src": "shot2.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "해파리 사이로 다이빙"
+    },
+    {
+      "src": "shot3.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "바다 지도"
     }
   ]
 }

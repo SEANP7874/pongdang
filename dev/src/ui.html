@@ -1,30 +1,30 @@
 <canvas id="cv"></canvas><div id="vig"></div><div id="flash"></div><div id="fl"></div>
 <div id="hud" class="scr">
   <div class="top"><div class="hl"><div id="hearts"></div><div class="pill sm" id="hcoin"><i class="ic coin"></i><b id="hc">0</b><i class="ic gem"></i><b id="hg">0</b></div></div>
-    <div class="dep"><b id="hd">0</b><span>m</span><small id="hn"></small></div>
-    <button class="rb" id="bPause" aria-label="일시정지"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button></div>
-  <div class="gauge o2" id="gO2"><span>산소</span><div><i></i></div></div><div class="gauge heat" id="gHeat"><span>열기</span><div><i></i></div></div>
-  <div class="rope" id="rope"><i id="ropeF"></i><b id="ropeP"></b></div>
+    <button class="rb" id="bPause" aria-label="일시정지"><svg viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12" stroke="currentColor" stroke-width="4.4" stroke-linecap="round"/></svg></button></div>
+  <div class="dep"><div class="dn"><b id="hd">0</b><span>m</span></div><small id="hn"></small><div class="rope" id="rope"><i id="ropeF"></i><img id="ropeP" alt="" data-art="face:grin"></div></div>
+  <div class="gauge o2" id="gO2"><div><i></i></div><span>산소</span></div><div class="gauge heat" id="gHeat"><div><i></i></div><span>열기</span></div>
   <div id="bossb"><span id="bname">대왕오징어</span><div><i></i><s style="left:33.3%"></s><s style="left:66.6%"></s></div></div>
   <div id="combo"><b></b><span>콤보</span></div><div id="cur"></div>
-  <div class="fev" id="fev"><i></i><span>피버</span></div>
-  <button id="bParry" aria-label="튕기기"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" class="t"/><circle cx="50" cy="50" r="45" class="r" id="pr"/></svg><b>튕기기</b></button>
+  <div class="fev" id="fev"><div><i></i></div><em class="ic star"></em><span>피버</span></div>
+  <button id="bParry" aria-label="튕기기"><svg viewBox="0 0 100 100" class="rg"><circle cx="50" cy="50" r="45" class="t"/><circle cx="50" cy="50" r="45" class="r" id="pr"/></svg><svg viewBox="0 0 24 24" class="sw"><path d="M4.5 12.5a7.5 7.5 0 0112.7-5.4M19.5 11.5a7.5 7.5 0 01-12.7 5.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M18.4 3.2v4.9h-4.9M5.6 20.8v-4.9h4.9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b>튕기기</b></button>
 </div>
-<div id="title" class="scr menu"><div class="bar"><div class="pill"><i class="ic coin"></i><b class="cC"></b><i class="ic gem"></i><b class="cG"></b></div><span class="sp"></span><button class="rb" id="bSnd" aria-label="소리"></button><button class="rb" id="bSet" aria-label="설정"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.4" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
-  <h1><span>퐁</span><span>당</span><span>!</span></h1><p class="sub">라빈의 3000m 다이빙</p><span class="gr"></span>
-  <button class="lvc" id="bGrow"><b id="tLv"></b><div class="xp"><i id="tXp"></i></div><small id="tNx"></small></button>
-  <button class="btn go" id="bGo">모험 시작!</button><button class="btn deep" id="bEnd"><b>끝없는 해구</b><small id="tBest"></small></button>
-  <div class="two"><button class="btn sky" id="bLock">수트 라커룸</button><button class="btn sky" id="bShop">장비 상점</button></div><small class="st" id="tSave"></small></div>
-<div id="map" class="scr page"><header><button class="rb bk" aria-label="뒤로"></button><h2>어디까지 내려갈까?</h2><div class="pill"><i class="ic coin"></i><b class="cC"></b><i class="ic gem"></i><b class="cG"></b></div></header><div class="body" id="mapB"></div></div>
+<div id="title" class="scr menu"><div class="bar"><div class="pill"><i class="ic coin"></i><b class="cC"></b><i class="ic gem"></i><b class="cG"></b></div><span class="sp"></span><button class="rb" id="bSnd" aria-label="소리"></button><button class="rb" id="bSet" aria-label="설정"><svg viewBox="0 0 24 24"><path d="M4 7h7M17 7h3M4 17h3M13 17h7" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="14" cy="7" r="2.7" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="10" cy="17" r="2.7" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></button></div>
+  <h1><img id="logoI" alt="퐁당!"></h1><p class="sub">라빈의 3000m 다이빙</p><span class="gr"></span>
+  <button class="say" id="bGrow"><b id="tLv"></b><span class="xp"><i id="tXp"></i></span><small id="tNx"></small></button>
+  <button class="btn go" id="bGo"><b>모험 시작!</b><small id="tSt"></small></button>
+  <div class="dock"><button class="tile" id="bLock"><img alt="" data-art="suit:shark"><b>수트 라커룸</b></button><button class="tile" id="bShop"><img alt="" data-art="prop:fin"><b>장비 상점</b></button><button class="tile sea" id="bEnd"><img alt="" data-art="squid"><b>끝없는 해구</b><small id="tBest"></small></button></div>
+  <small class="st" id="tSave"></small></div>
+<div id="map" class="scr page"><header><button class="rb bk" aria-label="뒤로"></button><h2>바다 지도</h2><div class="pill"><i class="ic coin"></i><b class="cC"></b><i class="ic gem"></i><b class="cG"></b></div></header><div class="body" id="mapB"></div></div>
 <div id="locker" class="scr page thru"><header><button class="rb bk" aria-label="뒤로"></button><h2>수트 라커룸</h2><div class="pill"><i class="ic coin"></i><b class="cC"></b><i class="ic gem"></i><b class="cG"></b></div></header><span class="gr"></span><div class="sheet"><div class="strip" id="lkS"></div><div id="lkI"></div></div></div>
 <div id="grow" class="scr page thru"><header><button class="rb bk" aria-label="뒤로"></button><h2>라빈의 성장</h2><div></div></header><span class="gr"></span><div class="sheet"><div id="grI"></div></div></div>
 <div id="shop" class="scr page"><header><button class="rb bk" aria-label="뒤로"></button><h2>장비 상점</h2><div class="pill"><i class="ic coin"></i><b class="cC"></b></div></header><div class="body" id="shB"></div></div>
 <div id="set" class="scr page"><header><button class="rb bk" aria-label="뒤로"></button><h2>설정과 저장</h2><div></div></header><div class="body" id="seB">
   <section class="card"><h3>움직임 빠르기</h3><p>손가락을 끌 때 라빈이 얼마나 빨리 움직일지 골라요.</p><div class="seg" id="sensB"></div></section>
-  <section class="card"><h3>클라우드 저장</h3><p>닉네임과 PIN을 정하면 다른 기기에서도 이어서 할 수 있어요.</p><label>닉네임<input id="iU" maxlength="20" autocomplete="off"></label><label>PIN (숫자 4자리 이상)<input id="iP" maxlength="8" inputmode="numeric" autocomplete="off"></label><label>서버 주소 (Apps Script 웹앱 URL)<input id="iS" placeholder="https://script.google.com/..." autocomplete="off"></label>
+  <section class="card"><h3>기록 저장</h3><p id="svN"></p><p>닉네임과 PIN을 정하면 다른 기기에서도 이어서 할 수 있어요.</p><label>닉네임<input id="iU" maxlength="20" autocomplete="off"></label><label>PIN (숫자 4자리 이상)<input id="iP" maxlength="8" inputmode="numeric" autocomplete="off"></label><label>서버 주소 (Apps Script 웹앱 URL)<input id="iS" placeholder="https://script.google.com/..." autocomplete="off"></label>
     <div class="two"><button class="btn sky" id="bCs">저장하기</button><button class="btn line" id="bCl">불러오기</button></div></section>
   <section class="card"><h3>끝없는 해구 순위</h3><div id="rank"><p>서버를 연결하면 순위를 볼 수 있어요.</p></div><button class="btn line" id="bRk">순위 새로고침</button></section>
   <section class="card"><h3>처음부터 다시</h3><p>모든 기록이 지워지고 되돌릴 수 없어요.</p><button class="btn red" id="bWipe">기록 지우기</button></section></div></div>
-<div id="jump" class="scr menu"><div class="jt"><small id="jN"></small><b id="jT"></b><p id="jP"></p></div><span class="gr"></span><div id="judge"></div><div class="gz" id="gz"><div class="zg"></div><div class="zp"></div><i id="gzN"></i></div><button class="btn go big" id="bJump">GO!</button><button class="lk" id="bJb">돌아가기</button></div>
+<div id="jump" class="scr menu"><div class="jt"><small id="jN"></small><b id="jT"></b><p id="jP"></p></div><span class="gr"></span><div id="judge"></div><p class="gh" id="gzH">노란 칸에 왔을 때 누르기!</p><div class="gz" id="gz"><div class="zg"></div><div class="zp"></div><i id="gzN"></i></div><button class="btn go big" id="bJump">퐁당!</button><button class="lk" id="bJb">돌아가기</button></div>
 <div id="modal" class="scr"><div class="pan" id="pan"></div></div>
 <div id="toast"></div><div id="warn"><b></b><span></span></div>

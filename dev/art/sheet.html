@@ -1,0 +1,6 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0}</style><canvas id=c></canvas>
+<script src="../lib/three.min.js"></script><script src="../src/geo.js"></script><script src="../src/body.js"></script><script src="../src/rabin.js"></script><script src="../src/creatures.js"></script><script src="../src/world.js"></script>
+<script>const T=THREE;let W=1500,H=1000;const r=new T.WebGLRenderer({canvas:c,antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);r.autoClear=false;r.setScissorTest(true);
+const sc=new T.Scene();const hemi=new T.HemisphereLight('#e8fbff','#3a7aa8',1.5),sun=new T.DirectionalLight('#fff4dc',2.2);sun.position.set(-3,7,6);sc.add(hemi,sun);
+const cam=new T.PerspectiveCamera(30,W/H,.1,300);
+function view(x,y,w,h,f){r.setViewport(x,y,w,h);r.setScissor(x,y,w,h);cam.aspect=w/h;f(cam);cam.updateProjectionMatrix();r.clear();r.render(sc,cam);}</script>

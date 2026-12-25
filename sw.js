@@ -1,4 +1,4 @@
-const CACHE = 'pongdang-v5';
+const CACHE = 'pongdang-v6';
 const FILES = [
   '/pongdang/',
   '/pongdang/index.html',
